@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ELYSIUM｜3D 奇幻冒險</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9bc9e8;color:white;font-family:system-ui,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud,#quest,#help{position:fixed;background:#101827cc;border:1px solid #ffffff40;border-radius:12px;padding:10px 13px;backdrop-filter:blur(8px)}
+#hud{top:12px;left:12px;min-width:190px}#quest{top:12px;right:12px}#help{bottom:12px;left:12px;font-size:12px}
+.bar{height:8px;background:#ffffff30;border-radius:9px;margin:5px 0}.fill{height:100%;width:100%;background:#e85b70;border-radius:9px}#xp{background:#8c7cf6;width:0%}
+#attack{position:fixed;right:22px;bottom:28px;width:76px;height:76px;border-radius:50%;border:2px solid white;background:#9855dccc;color:white;font-weight:bold}#joy{position:fixed;left:20px;bottom:25px;width:115px;height:115px;border:1px solid #ffffff88;border-radius:50%;background:#ffffff25;touch-action:none}#stick{position:absolute;left:34px;top:34px;width:46px;height:46px;border-radius:50%;background:#ffffff99}
+@media(pointer:fine){#joy,#attack{display:none}}
+</style></head><body>
+<div id="hud"><b>ELYSIUM · 見習劍士</b><div>生命值</div><div class="bar"><div id="hp" class="fill"></div></div><div>經驗值</div><div class="bar"><div id="xp" class="fill"></div></div><small id="stats">HP 100 · EXP 0 · Lv.1</small></div>
+<div id="quest"><b>新手委託</b><div>擊敗森林史萊姆</div><small id="kills">0 / 3</small></div>
+<div id="help">WASD 移動・滑鼠拖曳轉向・空白鍵跳躍・J / 點擊攻擊</div>
+<div id="joy"><div id="stick"></div></div><button id="attack">攻擊</button>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e8);scene.fog=new THREE.Fog(0x9bc9e8,35,95);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe8f5ff,0x52613c,2));const sun=new THREE.DirectionalLight(0xffedcf,2);sun.position.set(-15,28,12);sun.castShadow=true;scene.add(sun);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),mat(0x6c9957));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const path=new THREE.Mesh(new THREE.PlaneGeometry(7,80),mat(0xc8b486));path.rotation.x=-Math.PI/2;path.position.set(0,.02,-20);scene.add(path);
+function add(mesh,x,y,z){mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh}
+for(let i=0;i<65;i++){let x=(Math.random()-.5)*90,z=(Math.random()-.5)*90;if(Math.abs(x)<6&&z<10&&z>-60)continue;add(new THREE.Mesh(new THREE.CylinderGeometry(.18,.3,2,7),mat(0x68482f)),x,1,z);for(let j=0;j<3;j++)add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.15-j*.12,1),mat([0x3f8150,0x57965b,0x70a867][j])),x,2.5+j*.55,z)}
+function house(x,z){add(new THREE.Mesh(new THREE.BoxGeometry(6,4,5),mat(0xe7d6b7)),x,2,z);let roof=new THREE.Mesh(new THREE.ConeGeometry(4.8,2.6,4),mat(0x914e47));roof.rotation.y=Math.PI/4;add(roof,x,5.2,z)}house(-13,-10);house(13,-13);house(-15,3);
+const player=new THREE.Group();scene.add(player);const coat=mat(0x426f9d),skin=mat(0xffd2b4),hair=mat(0x493a55),gold=mat(0xe4bb62);
+function part(g,geo,m,x,y,z){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o}
+part(player,new THREE.SphereGeometry(.48,16,12),coat,0,1.25,0).scale.set(.8,1.25,.55);part(player,new THREE.SphereGeometry(.36,16,12),skin,0,2.15,0);part(player,new THREE.SphereGeometry(.4,16,12),hair,0,2.42,-.08).scale.set(1,.65,1);
+const sword=new THREE.Group();player.add(sword);part(sword,new THREE.BoxGeometry(.12,1.35,.12),mat(0xc4d0d8),.72,1.25,.1);part(sword,new THREE.BoxGeometry(.48,.12,.16),gold,.72,.58,.1);
+const enemies=[];function slime(x,z){const g=new THREE.Group();g.position.set(x,.5,z);scene.add(g);part(g,new THREE.SphereGeometry(.7,20,16),mat(0x9c62d6),0,0,0).scale.set(1.1,.8,1);part(g,new THREE.SphereGeometry(.11,12,10),mat(0xffffff),-.22,.12,.57);part(g,new THREE.SphereGeometry(.11,12,10),mat(0xffffff),.22,.12,.57);enemies.push({g,hp:3,alive:true,phase:Math.random()*6})}[[4,-4],[-6,-17],[7,-29],[-10,-36],[12,-48]].forEach(p=>slime(...p));
+let yaw=0,hp=100,xp=0,level=1,kills=0,cd=0,vy=0,onGround=true;const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&onGround){vy=8;onGround=false}if(e.key.toLowerCase()==='j')attack()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let dragging=false,lastX=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(dragging){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX}});
+function hud(){document.querySelector('#hp').style.width=hp+'%';document.querySelector('#xp').style.width=xp/30*100+'%';document.querySelector('#stats').textContent='HP '+Math.round(hp)+' · EXP '+xp+' · Lv.'+level;document.querySelector('#kills').textContent=kills+' / 3'}
+function attack(){if(cd>0)return;cd=.45;let f=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));for(const e of enemies){if(!e.alive)continue;let d=e.g.position.clone().sub(player.position);let dist=d.length();d.y=0;if(dist<3.5&&f.dot(d.normalize())>.1){e.hp--;e.g.scale.set(1.2,.8,1.2);setTimeout(()=>e.g.scale.set(1,1,1),100);if(e.hp<=0){e.alive=false;scene.remove(e.g);kills++;xp+=12;if(xp>=30){xp-=30;level++}hud()}}}}
+document.querySelector('#attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});renderer.domElement.addEventListener('dblclick',attack);
+let joy={x:0,y:0};const joyEl=document.querySelector('#joy'),stick=document.querySelector('#stick');joyEl.addEventListener('pointerdown',e=>{joyEl.setPointerCapture(e.pointerId);joyMove(e)});joyEl.addEventListener('pointermove',e=>{if(e.buttons)joyMove(e)});function joyMove(e){let r=joyEl.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.hypot(dx,dy),k=Math.min(1,43/(l||1));joy.x=dx*k/43;joy.y=dy*k/43;stick.style.transform='translate('+joy.x*32+'px,'+joy.y*32+'px)'}function reset(){joy={x:0,y:0};stick.style.transform=''}joyEl.addEventListener('pointerup',reset);joyEl.addEventListener('pointercancel',reset);
+const clock=new THREE.Clock(),target=new THREE.Vector3();player.position.set(0,0,8);hud();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);cd=Math.max(0,cd-dt);let ix=(keys.d?1:0)-(keys.a?1:0)+joy.x,iz=(keys.s?1:0)-(keys.w?1:0)+joy.y,len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}let f=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw)),dir=r.multiplyScalar(ix).add(f.multiplyScalar(-iz));if(len>.08){player.position.addScaledVector(dir,dt*7);player.rotation.y=Math.atan2(dir.x,dir.z)}vy-=20*dt;player.position.y=Math.max(0,player.position.y+vy*dt);if(player.position.y===0){vy=0;onGround=true}
+for(const e of enemies){if(!e.alive)continue;e.phase+=dt*3;e.g.position.y=.5+Math.sin(e.phase)*.08;let dx=player.position.x-e.g.position.x,dz=player.position.z-e.g.position.z,d=Math.hypot(dx,dz);if(d<12&&d>1.5){e.g.position.x+=dx/d*dt;e.g.position.z+=dz/d*dt}else if(d<=1.5){hp=Math.max(0,hp-dt*5);hud();if(hp<=0){hp=100;player.position.set(0,0,8);hud()}}}
+let offset=new THREE.Vector3(0,4.2,8.5).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(player.position.clone().add(offset),.12);target.set(player.position.x,1.5+player.position.y,player.position.z);camera.lookAt(target);renderer.render(scene,camera)}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
