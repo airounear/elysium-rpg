@@ -1,0 +1,12 @@
+時空仙境｜職業圖上傳包
+
+內容：六大職業男女分支圖、男女職業總覽圖，以及職業圖鑑與六個職業預覽頁。
+
+上傳方法：
+1. 先登入 GitHub 帳號。
+2. 打開 https://github.com/airounear/elysium-rpg/upload/main/
+3. 解壓縮此 ZIP，將裡面所有檔案一起拖進 GitHub 上傳頁面。
+4. 確認檔名清單後，按下 Commit changes。
+
+完成後，職業圖鑑網址會是：
+https://airounear.github.io/elysium-rpg/job-branches-index.html
